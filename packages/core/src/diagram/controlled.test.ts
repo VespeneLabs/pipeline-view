@@ -98,6 +98,37 @@ describe('controlled mode (FR-44)', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('patch() during a preview is deferred and merged in after the gesture', () => {
+    const d = new Diagram({ symbols: [box] });
+    d.load(model());
+    d.preview((tx) => tx.updateNode('a', { position: { x: 10, y: 10 } }));
+    // The host changes a's label and b's position while the user drags a.
+    const next = model();
+    next.nodes[0]!.label = 'A2';
+    next.nodes[1]!.position = { x: 200, y: 30 };
+    expect(d.patch(next)).toEqual({}); // nothing applied yet
+    expect(d.store.nodes.get('b')!.position).toEqual({ x: 200, y: 0 });
+    d.commitPreview();
+    // The gesture's field (a.position) is kept; the host's fields arrive on top.
+    expect(d.store.nodes.get('a')).toMatchObject({ position: { x: 10, y: 10 }, label: 'A2' });
+    expect(d.store.nodes.get('b')!.position).toEqual({ x: 200, y: 30 });
+    d.undo(); // undoes the gesture only: the host patch isn't undoable
+    expect(d.store.nodes.get('a')).toMatchObject({ position: { x: 0, y: 0 }, label: 'A2' });
+  });
+
+  it('load() drops a patch deferred during a preview', () => {
+    const d = new Diagram({ symbols: [box] });
+    d.load(model());
+    d.preview((tx) => tx.updateNode('a', { position: { x: 10, y: 10 } }));
+    const next = model();
+    next.nodes[1]!.label = 'stale';
+    d.patch(next);
+    d.load(model());
+    d.preview((tx) => tx.updateNode('a', { position: { x: 5, y: 5 } }));
+    d.cancelPreview();
+    expect(d.store.nodes.get('b')!.label).toBeUndefined();
+  });
+
   it('modelChange carries a JSON patch that reproduces the change elsewhere', () => {
     const d = new Diagram({ symbols: [box] });
     d.load(model());

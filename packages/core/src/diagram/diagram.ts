@@ -116,6 +116,15 @@ export class Diagram implements DiagramApi {
   private inTransaction = false;
   private previewOps: Op[] | null = null;
   private previewTracker: ChangeTracker | null = null;
+  /**
+   * The newest patch() that arrived during a preview, applied when the preview ends. `base` is the
+   * model before the gesture, so only the host's own changes are merged over the gesture's result.
+   */
+  private pendingPatch: {
+    base: DiagramModel;
+    model: DiagramModel;
+    opts: { undoable?: boolean };
+  } | null = null;
   /** Live-data keys per node (setNodeData), excluded from patch() and isDirty(). */
   private readonly live = new Map<string, LiveState>();
   private revision = 0;
@@ -288,6 +297,7 @@ export class Diagram implements DiagramApi {
     this.epoch++;
     this.previewOps = null;
     this.previewTracker = null;
+    this.pendingPatch = null;
     this.undoStack = [];
     this.redoStack = [];
     this.live.clear();
@@ -407,12 +417,45 @@ export class Diagram implements DiagramApi {
    * Controlled mode: applies only the difference between the current model and `model` (for example a
    * host store's document after the host applied an onModelChange patch). Live values written through
    * setNodeData are kept. Not undoable by default (the host owns the history). Returns the applied patch.
+   *
+   * During a preview (a drag, rotate or resize in progress), the patch is deferred and an empty patch is
+   * returned. Only the newest deferred model is kept. When the preview commits or is cancelled, the
+   * host's changes (relative to the model before the gesture) are applied on top of the result, so
+   * neither the gesture nor the host's newer data is lost. Where both changed the same field of the
+   * same item, the host's value wins.
    */
   patch(model: DiagramModel, opts: { undoable?: boolean } = {}): ModelPatch {
     validateModel(model);
+    if (this.previewOps) {
+      const base = this.pendingPatch?.base ?? this.modelBeforePreview(this.previewOps);
+      this.pendingPatch = { base, model, opts };
+      return {};
+    }
     const diff = diffModels(this.store.toJSON(), migrateModel(model), this.live);
     if (!isEmptyPatch(diff)) this.applyDiff(diff, { undoable: opts.undoable ?? false });
     return diff;
+  }
+
+  /** The model as it was before the preview's ops, without changing the store. */
+  private modelBeforePreview(ops: Op[]): DiagramModel {
+    this.revertSilently(ops);
+    const base = this.store.toJSON();
+    for (const op of ops) applyOp(this.store, op);
+    return base;
+  }
+
+  /** Applies a patch() deferred during a preview: the host's changes since `base`, merged in. */
+  private applyPendingPatch(): void {
+    const p = this.pendingPatch;
+    this.pendingPatch = null;
+    if (!p || this.destroyed) return;
+    const diff = diffModels(p.base, migrateModel(p.model), this.live);
+    // Field-level changes to items the gesture removed have nothing left to change.
+    for (const c of ['nodes', 'links', 'annotations'] as const) {
+      const cp = diff[c] as { changed?: { id: string }[] } | undefined;
+      if (cp?.changed) cp.changed = cp.changed.filter((ch) => this.store.map(c).has(ch.id));
+    }
+    if (!isEmptyPatch(diff)) this.applyDiff(diff, { undoable: p.opts.undoable ?? false });
   }
 
   /** True if the document changed since the last markSaved() or load(). Live values don't count. */
@@ -441,6 +484,26 @@ export class Diagram implements DiagramApi {
   }
 
   commitPreview(): void {
+    this.endPreview(true);
+    this.applyPendingPatch();
+  }
+
+  cancelPreview(): void {
+    this.endPreview(false);
+    this.applyPendingPatch();
+  }
+
+  private endPreview(commit: boolean): void {
+    if (!commit) {
+      const ops = this.previewOps;
+      this.previewOps = null;
+      this.previewTracker = null;
+      if (!ops?.length) return;
+      const inverse = ops.map(invertOp).reverse();
+      for (const op of inverse) applyOp(this.store, op);
+      this.commit(inverse, false);
+      return;
+    }
     const ops = this.previewOps;
     const tracker = this.previewTracker ?? new ChangeTracker();
     this.previewOps = null;
@@ -467,16 +530,6 @@ export class Diagram implements DiagramApi {
         });
       });
     }
-  }
-
-  cancelPreview(): void {
-    const ops = this.previewOps;
-    this.previewOps = null;
-    this.previewTracker = null;
-    if (!ops?.length) return;
-    const inverse = ops.map(invertOp).reverse();
-    for (const op of inverse) applyOp(this.store, op);
-    this.commit(inverse, false);
   }
 
   isPreviewing(): boolean {

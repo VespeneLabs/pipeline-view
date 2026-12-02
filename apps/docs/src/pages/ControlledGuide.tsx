@@ -117,6 +117,13 @@ export function ControlledGuide() {
         edit. Undo then reports <code>origin: &apos;history&apos;</code> through{' '}
         <code>onModelChange</code>, so the store follows.
       </p>
+      <p>
+        A <code>patch()</code> that arrives while the user drags, rotates or resizes a symbol does
+        not interrupt the gesture. The diagram keeps the newest patched model and applies it when
+        the gesture ends, after the gesture&apos;s own result. Only the fields that your store
+        changed are applied, so both the gesture and your newer data survive. If both changed the
+        same field of the same item, your value wins.
+      </p>
       <Code>{OUTSIDE}</Code>
 
       <h2>5. Dirty state and saving</h2>

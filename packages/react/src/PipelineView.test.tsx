@@ -296,6 +296,42 @@ describe('<PipelineView>', () => {
     expect(ref.current!.canUndo()).toBe(false);
   });
 
+  it('defers a model update during a preview and applies it after commitPreview()', () => {
+    const ref = createRef<Diagram>();
+    const { rerender } = render(<PipelineView ref={ref} model={model()} />);
+    const d = ref.current!;
+    act(() => d.preview((tx) => tx.updateNode('a', { position: { x: 40, y: 40 } })));
+    // Live data arrives from the host mid-gesture: a new model identity with new data on b.
+    const next = model();
+    next.nodes[1]!.data = { opening: 50 };
+    expect(() => rerender(<PipelineView ref={ref} model={next} />)).not.toThrow();
+    expect(d.isPreviewing()).toBe(true);
+    expect(d.toJSON().nodes[1]!.data).toBeUndefined(); // not yet
+    // Only the newest pending model is kept.
+    const newest = model();
+    newest.nodes[1]!.data = { opening: 75 };
+    rerender(<PipelineView ref={ref} model={newest} />);
+    act(() => d.commitPreview());
+    const nodes = d.toJSON().nodes;
+    expect(nodes[0]!.position).toEqual({ x: 40, y: 40 }); // the gesture survives
+    expect(nodes[1]!.data).toEqual({ opening: 75 }); // the host update arrives
+    expect(d.canUndo()).toBe(true);
+  });
+
+  it('defers a model update during a preview and applies it after cancelPreview()', () => {
+    const ref = createRef<Diagram>();
+    const { rerender } = render(<PipelineView ref={ref} model={model()} />);
+    const d = ref.current!;
+    act(() => d.preview((tx) => tx.updateNode('a', { position: { x: 40, y: 40 } })));
+    const next = model();
+    next.nodes[1]!.position = { x: 100, y: 60 };
+    expect(() => rerender(<PipelineView ref={ref} model={next} />)).not.toThrow();
+    act(() => d.cancelPreview());
+    const nodes = d.toJSON().nodes;
+    expect(nodes[0]!.position).toEqual({ x: 0, y: 0 });
+    expect(nodes[1]!.position).toEqual({ x: 100, y: 60 });
+  });
+
   it("doesn't echo the host's own model updates back through onModelChange", () => {
     const ref = createRef<Diagram>();
     const onModelChange = vi.fn();
