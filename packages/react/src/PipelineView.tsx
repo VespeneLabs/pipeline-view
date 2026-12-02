@@ -44,7 +44,8 @@ export interface PipelineViewProps {
    * The model to show. When its identity changes, a new version of the same document (sharing node or
    * link ids) is applied with `diagram.patch()`, keeping viewport, selection and live data; a different
    * document is loaded from scratch. The exact object this view last reported through onModelChange is
-   * ignored, so controlled usage costs nothing on every edit.
+   * ignored, so controlled usage costs nothing on every edit. A new model that arrives during a drag,
+   * rotate or resize is applied when the gesture ends, on top of the gesture's result (see `patch()`).
    */
   model?: DiagramModel;
   /**
