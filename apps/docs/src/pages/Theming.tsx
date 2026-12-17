@@ -207,6 +207,42 @@ const TOKENS: Token[] = [
     dark: '0.35',
     use: 'Opacity of removed-item ghosts',
   },
+  {
+    name: '--pv-minimap-width',
+    light: '200px',
+    dark: '200px',
+    use: 'Minimap width',
+  },
+  {
+    name: '--pv-minimap-height',
+    light: '140px',
+    dark: '140px',
+    use: 'Minimap height',
+  },
+  {
+    name: '--pv-minimap-bg',
+    light: 'var(--pv-bg)',
+    dark: 'var(--pv-bg)',
+    use: 'Minimap background',
+  },
+  {
+    name: '--pv-minimap-node',
+    light: 'var(--pv-symbol-stroke)',
+    dark: 'var(--pv-symbol-stroke)',
+    use: 'Minimap: nodes',
+  },
+  {
+    name: '--pv-minimap-link',
+    light: 'var(--pv-line)',
+    dark: 'var(--pv-line)',
+    use: 'Minimap: links',
+  },
+  {
+    name: '--pv-minimap-view',
+    light: 'var(--pv-selection)',
+    dark: 'var(--pv-selection)',
+    use: 'Minimap: the visible area',
+  },
 ];
 
 const OVERRIDE = `/* Brand the diagram: override any token on the container or an ancestor. */

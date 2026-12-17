@@ -9,7 +9,8 @@ import { PipelineView } from '@pipeline-view/react';
 import { gateValve, processSymbols } from '@pipeline-view/symbols';
 import { useMemo, useState } from 'react';
 import { WhatToTry } from '../../components/WhatToTry';
-import { describeItem, savedModel, validate, workingModel } from './model';
+import { DOCS, describeItem, validate } from './model';
+import { TagField } from './TagField';
 import '../demo.css';
 
 const symbols = [...processSymbols, gateValve];
@@ -19,9 +20,9 @@ const STATIC = new URLSearchParams(location.search).has('static');
 
 export function ReviewDemo() {
   const [diagram, setDiagram] = useState<Diagram | null>(null);
-  const [model] = useState(workingModel);
-  const [current, setCurrent] = useState<DiagramModel>(workingModel);
-  const [saved, setSaved] = useState<DiagramModel>(savedModel);
+  const [doc, setDoc] = useState<keyof typeof DOCS>('changes');
+  const [current, setCurrent] = useState<DiagramModel>(DOCS.changes.working);
+  const [saved, setSaved] = useState<DiagramModel>(DOCS.changes.saved);
   const [validated, setValidated] = useState(STATIC);
   const [comparing, setComparing] = useState(STATIC);
 
@@ -57,10 +58,17 @@ export function ReviewDemo() {
   };
 
   const reset = () => {
-    diagram?.load(workingModel);
-    setCurrent(workingModel);
-    setSaved(savedModel);
+    diagram?.load(DOCS[doc].working);
+    setCurrent(DOCS[doc].working);
+    setSaved(DOCS[doc].saved);
     diagram?.zoomToFit({ padding: 32 });
+  };
+
+  const open = (next: keyof typeof DOCS) => {
+    setDoc(next);
+    setCurrent(DOCS[next].working);
+    setSaved(DOCS[next].saved);
+    if (next === 'tags') setValidated(true);
   };
 
   const counts = issues
@@ -93,9 +101,25 @@ export function ReviewDemo() {
           <>
             Click <b>Save this version</b>: the comparison is now clean.
           </>,
+          <>
+            Set <b>Example</b> to <b>Tag checks</b>: the validator also finds a tag used twice,
+            irregular ISA-5.1 letters, a loop with one member, and a line that changes size without
+            a reducer. Click a problem, correct the <b>Tag</b>, and its marker clears.
+          </>,
         ]}
       />
       <div className="demo-toolbar" role="toolbar" aria-label="Review">
+        <label className="demo-field">
+          Example
+          <select value={doc} onChange={(e) => open(e.target.value as keyof typeof DOCS)}>
+            {Object.entries(DOCS).map(([key, { name }]) => (
+              <option key={key} value={key}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="editor-sep" aria-hidden />
         <button
           type="button"
           className="demo-btn"
@@ -134,7 +158,8 @@ export function ReviewDemo() {
       <div className="demo-split">
         <div className="demo-canvas" data-testid="review-canvas">
           <PipelineView
-            model={model}
+            model={DOCS[doc].working}
+            documentKey={doc}
             mode="edit"
             symbols={symbols}
             issues={issues}
@@ -146,6 +171,10 @@ export function ReviewDemo() {
           />
         </div>
         <div className="demo-panel">
+          <section aria-labelledby="item-h" data-testid="tag-field">
+            <h2 id="item-h">Selected item</h2>
+            <TagField diagram={diagram} model={current} />
+          </section>
           <section aria-labelledby="issues-h" data-testid="issue-list">
             <h2 id="issues-h">Problems</h2>
             {!issues ? (

@@ -361,6 +361,14 @@ const SECTIONS: { title: string; intro?: string; entries: Entry[] }[] = [
         sig: '<ViewportControls step? reset? lock? labels? inDiagram? />',
         doc: 'Accessible zoom in / out, fit, reset and optional lock buttons, styled by .pv-viewport-controls.',
       },
+      {
+        sig: '<Minimap ariaLabel? inDiagram? className? />',
+        doc: 'An overview of the whole diagram, with the visible area as a rectangle. Drag the rectangle to pan, click elsewhere to jump there, and scroll to zoom. With the minimap focused, the arrow keys pan. A locked viewport ignores all of them. It sits in the bottom-left corner of the diagram; inDiagram={false} renders it in place instead.',
+      },
+      {
+        sig: 'new Minimap(diagram, container, { ariaLabel? })',
+        doc: "The same without React, from the core entry; call destroy() to remove it. Nodes with a status are drawn in a path with data-status, so you can colour them: .pv-minimap-nodes [data-status='alarm'] { fill: …; stroke: … }. Size and colours come from the --pv-minimap-* tokens.",
+      },
     ],
   },
   {

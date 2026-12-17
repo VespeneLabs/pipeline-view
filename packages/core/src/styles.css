@@ -56,6 +56,13 @@
   --pv-issue-info: #1f6fb2;
   --pv-issue-ink: #ffffff;
   --pv-issue-badge-ring: var(--pv-bg);
+  /* Minimap (FR-46). */
+  --pv-minimap-width: 200px;
+  --pv-minimap-height: 140px;
+  --pv-minimap-bg: var(--pv-bg);
+  --pv-minimap-node: var(--pv-symbol-stroke);
+  --pv-minimap-link: var(--pv-line);
+  --pv-minimap-view: var(--pv-selection);
 }
 
 :where([data-theme='dark']) {
@@ -119,6 +126,10 @@
   --pv-leader-line: var(--pv-line-signal);
   --pv-link-label-ink: var(--pv-ink);
   --pv-link-label-bg: var(--pv-bg);
+  --pv-minimap-bg: var(--pv-bg);
+  --pv-minimap-node: var(--pv-symbol-stroke);
+  --pv-minimap-link: var(--pv-line);
+  --pv-minimap-view: var(--pv-selection);
 }
 
 /* ---- root ---------------------------------------------------------------- */
@@ -621,6 +632,55 @@
   stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* ---- minimap (FR-46) ------------------------------------------------------- */
+
+.pv-minimap {
+  display: block;
+  width: var(--pv-minimap-width);
+  height: var(--pv-minimap-height);
+  border-radius: var(--pv-radius);
+  background: var(--pv-minimap-bg);
+  /* A shadow, not a border: a border would shift the drawing against the pointer. */
+  box-shadow: 0 0 0 1px var(--pv-border);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+.pv-root > .pv-minimap {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+}
+.pv-minimap:focus-visible {
+  outline: 2px solid var(--pv-focus-ring);
+  outline-offset: 1px;
+}
+.pv-minimap :is(path, rect) {
+  vector-effect: non-scaling-stroke;
+}
+.pv-minimap-links {
+  fill: none;
+  stroke: var(--pv-minimap-link);
+  stroke-opacity: 0.6;
+}
+/* The stroke keeps nodes visible when they're smaller than a pixel. */
+.pv-minimap-nodes {
+  fill: var(--pv-minimap-node);
+  stroke: var(--pv-minimap-node);
+}
+.pv-minimap-view {
+  fill: var(--pv-minimap-view);
+  fill-opacity: 0.12;
+  stroke: var(--pv-minimap-view);
+  stroke-width: 1.5;
+  cursor: grab;
+}
+.pv-minimap-dragging,
+.pv-minimap-dragging .pv-minimap-view {
+  cursor: grabbing;
 }
 
 /* ---- level of detail (FR-55): set on .pv-root below per-layer zoom thresholds ---- */

@@ -1,6 +1,6 @@
 {
   "name": "@vespenelabs/pipeline-view",
-  "version": "1.19.1",
+  "version": "1.20.0",
   "description": "Interactive process / P&ID diagrams for SCADA-style live monitors and editors: core, symbols and React bindings in one package",
   "license": "MIT",
   "author": "VespeneLabs",

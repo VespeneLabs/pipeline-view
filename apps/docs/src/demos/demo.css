@@ -88,6 +88,23 @@
   color: var(--pv-bg);
 }
 
+.demo-field {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.demo-field :is(input, select) {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--pv-border);
+  border-radius: 6px;
+  background: var(--pv-bg);
+  color: var(--pv-ink);
+  font: inherit;
+}
+
 .demo-panel {
   display: flex;
   flex-direction: column;

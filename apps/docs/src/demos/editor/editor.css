@@ -69,12 +69,119 @@
 
 .editor-palette {
   grid-area: palette;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   max-height: 640px;
-  padding: 8px;
   border: 1px solid var(--pv-border);
   border-radius: 10px;
   background: var(--pv-bg);
+}
+
+.editor-palette > [role='tabpanel'] {
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+  overflow-y: auto;
+}
+.editor-palette > [hidden] {
+  display: none;
+}
+
+.editor-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--pv-border);
+}
+.editor-tabs button {
+  flex: 1;
+  padding: 9px 8px 7px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--pv-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.editor-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--pv-selection);
+  color: var(--pv-ink);
+  font-weight: 600;
+}
+
+/* ---- tag register (FR-56) ---- */
+
+.editor-register {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  font-size: 13px;
+}
+.editor-register > input,
+.editor-register > select,
+.editor-register-bar button {
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--pv-border);
+  border-radius: 6px;
+  background: var(--pv-bg);
+  color: var(--pv-ink);
+  font: inherit;
+}
+.editor-register-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--pv-muted);
+}
+.editor-register-bar button {
+  cursor: pointer;
+}
+.editor-register-bar button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.editor-register ul {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -8px -8px;
+  padding: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--pv-border);
+  list-style: none;
+}
+.editor-register li button {
+  display: block;
+  width: 100%;
+  padding: 6px 12px 6px 9px;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--pv-border);
+  background: none;
+  color: var(--pv-ink);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.editor-register li button:hover {
+  background: var(--pv-card-bg);
+}
+.editor-register li button:focus-visible {
+  outline: 2px solid var(--pv-focus-ring);
+  outline-offset: -2px;
+}
+.editor-register li button[aria-current='true'] {
+  border-left-color: var(--pv-selection);
+  background: var(--pv-selection-bg);
+}
+.editor-register li small {
+  display: block;
+  color: var(--pv-muted);
+}
+.editor-register li i {
+  color: var(--pv-muted);
 }
 
 .editor-canvas {

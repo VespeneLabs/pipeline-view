@@ -1,4 +1,6 @@
-import type { DiagramModel, Issue, IssueMap } from '@pipeline-view/core';
+import type { DiagramModel, Issue, IssueMap, NodeModel } from '@pipeline-view/core';
+import { tagOf } from '../tags';
+import { checkTags } from './checks';
 
 /** The version "saved earlier": what the comparison measures against. */
 export const savedModel: DiagramModel = {
@@ -83,6 +85,132 @@ export const workingModel: DiagramModel = {
   ],
 };
 
+/**
+ * A second document, for the tag checks: two pumps share a tag, LTT-202 has irregular letters, PT-301 is
+ * alone in its loop, and line PW-1002 goes from 4" to 3" without a reducer.
+ */
+export const taggedModel: DiagramModel = {
+  version: 2,
+  nodes: [
+    {
+      id: 'T1',
+      type: 'process/tank',
+      position: { x: 0, y: 160 },
+      label: 'T-201',
+      data: { level: 0.7 },
+    },
+    {
+      id: 'LT1',
+      type: 'process/instrument',
+      position: { x: 19, y: 40 },
+      data: { letters: 'LTT', loop: 202 },
+    },
+    { id: 'P1', type: 'process/pump', position: { x: 220, y: 183 }, label: 'P-201' },
+    { id: 'P2', type: 'process/pump', position: { x: 220, y: 340 }, label: 'P-201' },
+    {
+      id: 'FT1',
+      type: 'process/instrument',
+      position: { x: 520, y: 107 },
+      data: { letters: 'FT', loop: 201, mounting: 'inline' },
+    },
+    {
+      id: 'FIC1',
+      type: 'process/instrument',
+      position: { x: 650, y: 0 },
+      data: { letters: 'FIC', loop: 201, location: 'panel', mounting: 'none' },
+    },
+    { id: 'FV1', type: 'process/control-valve', position: { x: 720, y: 141 }, label: 'FV-201' },
+    {
+      id: 'T2',
+      type: 'process/tank',
+      position: { x: 990, y: 126 },
+      label: 'T-202',
+      data: { level: 0.3 },
+    },
+    {
+      id: 'PT1',
+      type: 'process/instrument',
+      position: { x: 1009, y: 10 },
+      data: { letters: 'PT', loop: 301 },
+    },
+  ],
+  // Labels with a labelPosition leave the middle of the line to its problem badge.
+  links: [
+    {
+      id: 'l2',
+      from: { node: 'T1', port: 'out' },
+      to: { node: 'P2', port: 'suction' },
+      kind: 'process',
+    },
+    // After l2, which shares its first part: a later line is drawn on top, with its label.
+    {
+      id: 'l1',
+      from: { node: 'T1', port: 'out' },
+      to: { node: 'P1', port: 'suction' },
+      kind: 'process',
+      label: '6"-PW-1001',
+    },
+    {
+      id: 'l3',
+      from: { node: 'P1', port: 'discharge' },
+      to: { node: 'FT1', port: 'in' },
+      kind: 'process',
+      label: '4"-PW-1002',
+      labelPosition: 0.25,
+    },
+    {
+      id: 'l4',
+      from: { node: 'P2', port: 'discharge' },
+      to: { node: 'FT1', port: 'in' },
+      kind: 'process',
+    },
+    {
+      id: 'l5',
+      from: { node: 'FT1', port: 'out' },
+      to: { node: 'FV1', port: 'in' },
+      kind: 'process',
+    },
+    {
+      id: 'l6',
+      from: { node: 'FV1', port: 'out' },
+      to: { node: 'T2', port: 'in' },
+      kind: 'process',
+      label: '3"-PW-1002',
+      labelPosition: 0.25,
+    },
+    {
+      id: 's1',
+      from: { node: 'FT1', port: 'signal' },
+      to: { node: 'FIC1', port: 'input' },
+      kind: 'signal',
+    },
+    {
+      id: 's2',
+      from: { node: 'FIC1', port: 'signal' },
+      to: { node: 'FV1', port: 'actuator' },
+      kind: 'signal',
+    },
+    {
+      id: 'i1',
+      from: { node: 'T1', port: 'top' },
+      to: { node: 'LT1', port: 'tap' },
+      kind: 'process',
+    },
+    {
+      id: 'i2',
+      from: { node: 'T2', port: 'top' },
+      to: { node: 'PT1', port: 'tap' },
+      kind: 'process',
+    },
+  ],
+};
+
+/** The example documents of the page: what is shown, and the saved version it's compared with. */
+export const DOCS = {
+  changes: { name: 'Changed drawing', working: workingModel, saved: savedModel },
+  tags: { name: 'Tag checks', working: taggedModel, saved: taggedModel },
+};
+
 /** Ports that must be connected, per symbol type. Demo rules: real apps bring their own. */
 const REQUIRED: Record<string, { ports: string[]; severity: Issue['severity'] }> = {
   'process/pump': { ports: ['suction', 'discharge'], severity: 'error' },
@@ -99,8 +227,8 @@ const PORT_NAMES: Record<string, string> = {
 const isTank = (type: string | undefined) => !!type && /tank$/.test(type);
 
 /** "T-101", or "untagged conical tank" for a node without a label. */
-export const nameOf = (n: { label?: string; type: string }) =>
-  n.label ?? `untagged ${n.type.split('/')[1]?.replace(/-/g, ' ') ?? 'item'}`;
+export const nameOf = (n: NodeModel) =>
+  tagOf(n) || `untagged ${n.type.split('/')[1]?.replace(/-/g, ' ') ?? 'item'}`;
 
 /**
  * A tiny host-side validator, the kind of thing an app runs before saving. The library only displays the
@@ -126,7 +254,7 @@ export function validate(model: DiagramModel): IssueMap {
         });
       }
     }
-    if (!n.label)
+    if (!tagOf(n))
       add(nodes, n.id, { severity: 'info', message: 'Untagged equipment.', code: 'no-tag' });
   }
   for (const l of model.links) {
@@ -140,10 +268,11 @@ export function validate(model: DiagramModel): IssueMap {
       });
     }
   }
+  checkTags(model, (kind, id, issue) => add(kind === 'node' ? nodes : links, id, issue));
   return { nodes, links };
 }
 
-/** "T-101" for a node, "T-101 → P-101" for a link, from whichever model still has the item. */
+/** "T-101" for a node, its label or "T-101 → P-101" for a link, from whichever model still has the item. */
 export function describeItem(kind: 'node' | 'link', id: string, ...models: DiagramModel[]): string {
   const node = (nid: string) => {
     for (const m of models) {
@@ -155,7 +284,7 @@ export function describeItem(kind: 'node' | 'link', id: string, ...models: Diagr
   if (kind === 'node') return node(id);
   for (const m of models) {
     const l = m.links.find((x) => x.id === id);
-    if (l) return `${node(l.from.node)} → ${node(l.to.node)}`;
+    if (l) return l.label ?? `${node(l.from.node)} → ${node(l.to.node)}`;
   }
   return id;
 }

@@ -13,6 +13,7 @@ export { trunkPath, partingPoint, branchDirections } from './diagram/branch';
 export * from './viewport/math';
 export type { View, ViewLayers } from './viewport/view';
 export { DRAG_THRESHOLD } from './viewport/controller';
+export { Minimap, type MinimapOptions } from './viewport/minimap';
 export { OrthogonalRouter, createRouter } from './routing/router';
 export { RouteAnalyzer } from './routing/analyze';
 export {

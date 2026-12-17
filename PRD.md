@@ -224,7 +224,7 @@ Requested by a host application (a gas editor and monitor built on the library) 
 
 ### P2: viewer and editor features most apps need
 
-- **FR-46 Minimap.** `<Minimap/>` plus a core MinimapRenderer: node boxes (optionally coloured by status), links as lines, and the visible area as a rectangle. Drag the rectangle to pan; scroll to zoom. Themed with `--pv-minimap-*`. Updates are throttled to stay within NFR-1.
+- **FR-46 Minimap.** `<Minimap/>` plus a core `Minimap` class: node boxes (the host can colour them by `data-status`), links as lines, and the visible area as a rectangle. Drag the rectangle to pan, click elsewhere to jump, scroll to zoom, or use the arrow keys. Themed with `--pv-minimap-*`. Updates are throttled to stay within NFR-1.
 - **FR-47 Viewport controls and saving the view.** An accessible `<ViewportControls/>` (zoom in/out, fit, reset, optional lock). `initialViewport` and `fitOnLoad: 'always' | 'if-no-viewport' | 'never'`. `viewportChange.final` is true at the end of a pan, zoom or animation, so hosts save once. Fit runs only after HTML/React content has been measured.
 - **FR-48 Problem markers.** `Issue { severity, message, code? }` on nodes and links, kept outside the saved model and set with `setIssues(map)`, which replaces all of them. Each marked item gets a badge with an icon and tooltip, `data-issue-severity`, and the messages in its ARIA description. zoomToItem and keyboard navigation can step through items with issues.
 - **FR-49 Whole-graph rules.** `noCycles: boolean | { kinds }` (refusal code `cycle`), `noSelfLoops` (`self-loop`) and `maxLinksBetweenNodes` (`max-links-between-nodes`). Graph helpers are exported from core: `topologicalOrder`, `upstreamOf` / `downstreamOf` (filterable by kind), `findCycles` and `connectedComponents`.
@@ -238,3 +238,13 @@ Requested by a host application (a gas editor and monitor built on the library) 
 - **FR-54 Connecting from the keyboard and by command.** Focus a port and press Enter to start, use the arrow keys or Tab to move between compatible ports, Enter to connect, Esc to cancel. A live region announces the result, including the FR-42 reason. A public `connect(from, to, kind)` returns `ConnectResult = { ok: true; id } | { ok: false; code; reason }`.
 - **FR-55 Large diagrams.** Render only what's visible (culling of nodes, overlays and React renderers), turned on automatically above a threshold (`culling`). Level of detail by zoom, hiding labels, cards and port dots per layer (`lod`). Optional routing in a Web Worker (`routingWorker`). All of it stays within NFR-1.
 
+## 12. Next scope: finding, checking and tracing
+
+Added on 2026-12-17, after a comparison with a product that extracts tag lists from scanned P&IDs. The minimap (FR-46) comes first, then these in order. Reading tags from scans or PDFs (OCR, AI models) stays out of scope: a host app can import such a list through `load()`.
+
+- **FR-56 Tag register (demo).** A "Tags" tab in the P&ID editor demo that lists every node and link with its tag and type. It has a text search and a type filter. A click on a row selects the item and calls `zoomToItem`, and a selection in the diagram highlights its row. The rows that are shown can be exported as CSV. It's built from the public API only. If the demo shows that something is missing from that API, the gap becomes its own requirement.
+- **FR-57 Example checks (demo).** Rules for the Validation & compare demo, shown as problem markers through `setIssues` (FR-48): duplicate tags, tags that don't follow ISA-5.1 letter codes, transmitters and controllers that are alone in their loop, and lines that change size without a reducer. The rules stay in the demo, because `core` has no knowledge of tags.
+- **FR-58 Background image for tracing.** Postponed on 2026-12-17. An image (a scanned drawing, for example) under the diagram, so a user can trace an old P&ID with our symbols. It has a position, a size, an opacity and a lock, pans and zooms with the diagram, and never takes part in selection, routing or hit testing.
+  - Open: saved in the model (a new optional field, so a change to the shared contract in `model/types.ts`) or kept as view state that the host passes in.
+  - Open: whether `exportSVG` / `exportPNG` and `zoomToFit` include it.
+  - Open: PDF input. The proposal is images only, and the host converts PDF pages.

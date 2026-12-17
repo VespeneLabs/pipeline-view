@@ -1,5 +1,16 @@
 # @vespenelabs/pipeline-view
 
+## 1.20.0
+
+### Minor Changes
+
+- Minimap (FR-46): an overview of the whole diagram, with the visible area as a rectangle. Use `<Minimap/>` inside `<PipelineView>`, or `new Minimap(diagram, container)` without React.
+  
+  - Drag the rectangle to pan, click elsewhere to jump there, and scroll to zoom. When the minimap has the focus, the arrow keys pan. A locked viewport ignores all of these.
+  - It sits in the bottom-left corner of the diagram. `<Minimap inDiagram={false}/>` renders it in place instead.
+  - Nodes with a status are drawn in a path with `data-status`, so a host can color them: `.pv-minimap-nodes [data-status='alarm'] { fill: …; stroke: … }`.
+  - New tokens set its size and colors: `--pv-minimap-width`, `--pv-minimap-height`, `--pv-minimap-bg`, `--pv-minimap-node`, `--pv-minimap-link` and `--pv-minimap-view`.
+
 ## 1.19.1
 
 ### Patch Changes

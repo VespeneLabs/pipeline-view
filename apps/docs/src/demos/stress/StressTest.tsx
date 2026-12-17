@@ -1,5 +1,5 @@
 import type { Diagram } from '@pipeline-view/core';
-import { PipelineView } from '@pipeline-view/react';
+import { Minimap, PipelineView } from '@pipeline-view/react';
 import { gasSymbols, processSymbols } from '@pipeline-view/symbols';
 import { useEffect, useRef, useState } from 'react';
 import { WhatToTry } from '../../components/WhatToTry';
@@ -212,6 +212,10 @@ export function StressTest() {
             what&apos;s on screen (plus a margin). Data for hidden nodes waits until they scroll in.
           </>,
           <>
+            Drag the rectangle in the <b>minimap</b> to move around, click anywhere else in it to
+            jump there, or scroll over it to zoom.
+          </>,
+          <>
             Zoom out below 0.5×: port dots, then labels and cards disappear (level of detail, on by
             default while culling is active).
           </>,
@@ -333,7 +337,9 @@ export function StressTest() {
             ...largeOptions(culling, lod, worker),
           }}
           style={{ width: '100%', height: '100%' }}
-        />
+        >
+          <Minimap />
+        </PipelineView>
       </div>
     </>
   );

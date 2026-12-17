@@ -81,6 +81,8 @@ export interface InternalEvents {
   viewport: { viewport: Viewport };
   /** Node geometry changed outside the model (measured HTML node sizes): re-place and re-route. */
   geometry: { ids: string[] };
+  /** Routes arrived outside a model change: the routing worker's result was adopted (FR-55). */
+  routes: Record<string, never>;
   /** startPlacement() was called (FR-50); the editor controller shows the preview. */
   placement: { type: string; init: Partial<NodeModel> };
   /** Annotation display state changed (hidden, display positions) for these annotations. */
