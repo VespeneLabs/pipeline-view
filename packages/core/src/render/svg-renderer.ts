@@ -332,12 +332,14 @@ export class SvgRenderer {
           (id) => store.links.get(id)?.routing === 'manual' && !waits.has(id),
         );
         this.finishRoutes([...keep, ...manual].filter((id) => !reroute.has(id)));
+        this.diagram.internal.emit('routes', {});
       },
       (err: Error) => {
         if (err.name === 'AbortError' || epoch !== this.routeEpoch || this.destroyed) return;
         const left = [...this.pendingWorker].filter((id) => store.links.has(id));
         this.pendingWorker.clear();
         this.routeLinks(left);
+        this.diagram.internal.emit('routes', {});
       },
     );
   }

@@ -17,10 +17,11 @@ import {
   useSelection,
 } from '@pipeline-view/react';
 import { gasSymbols, pidSymbols, processSymbols } from '@pipeline-view/symbols';
-import { useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useMemo, useRef, useState } from 'react';
 import { WhatToTry } from '../../components/WhatToTry';
 import { INSTRUMENT_PRESETS, PRESET_CATEGORY } from './instrument';
 import { manifold } from './manifold';
+import { TagRegister } from './TagRegister';
 import {
   ConfirmDialog,
   HostPalette,
@@ -99,7 +100,56 @@ function SelectionInfo() {
   );
 }
 
-function JsonPanel() {
+const TABS = [
+  ['symbols', 'Symbols'],
+  ['tags', 'Tags'],
+] as const;
+
+/** The left column: the symbol palette and the tag register. Both stay mounted and keep their search. */
+function LeftPanel() {
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>('symbols');
+  const other = tab === 'symbols' ? 'tags' : 'symbols';
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    setTab(other);
+    document.getElementById(`tab-${other}`)?.focus();
+  };
+  return (
+    <div className="editor-palette">
+      <div role="tablist" aria-label="Symbols and tags" className="editor-tabs" onKeyDown={onKey}>
+        {TABS.map(([id, name]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`tab-${id}`}
+            aria-controls={`panel-${id}`}
+            aria-selected={tab === id}
+            tabIndex={tab === id ? 0 : -1}
+            onClick={() => setTab(id)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div
+        role="tabpanel"
+        id="panel-symbols"
+        aria-labelledby="tab-symbols"
+        hidden={tab !== 'symbols'}
+        data-testid="palette"
+      >
+        <SymbolPalette presets={INSTRUMENT_PRESETS} categoryOrder={CATEGORY_ORDER} />
+      </div>
+      <div role="tabpanel" id="panel-tags" aria-labelledby="tab-tags" hidden={tab !== 'tags'}>
+        <TagRegister open={tab === 'tags'} />
+      </div>
+    </div>
+  );
+}
+
+function JsonPanel({ onLoad }: { onLoad(): void }) {
   const d = useDiagram();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -114,6 +164,7 @@ function JsonPanel() {
       const model = JSON.parse(text) as DiagramModel;
       validateModel(model);
       d.load(model);
+      onLoad();
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -157,6 +208,8 @@ export function PidEditor() {
   // Written in the change handler, read inside onBeforeDelete: "Confirm deletes" needs no re-create.
   const confirmDeletes = useRef(false);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
+  // load() emits no modelChange, since the app itself asked for it: render the panels again here.
+  const [, setLoads] = useState(0);
 
   // Connection rules are options, read when the diagram is created: a new key re-creates it.
   const structural = `${rules.directed}-${rules.noCycles}-${rules.noSelfLoops}`;
@@ -249,6 +302,10 @@ export function PidEditor() {
             <kbd>Delete</kbd> gives the choice back to the router.
           </>,
           <>
+            Open the <b>Tags</b> tab next to the symbols: search or filter every node and line,
+            click a row to select the item and zoom to it, and export the list as CSV.
+          </>,
+          <>
             Connect without a mouse: select a node, press <kbd>C</kbd>, pick a port with the arrow
             keys and <kbd>Enter</kbd>, then pick a target the same way (nearest first).{' '}
             <kbd>Esc</kbd> steps back; a screen reader hears every step.
@@ -266,16 +323,14 @@ export function PidEditor() {
           className="editor-canvas"
         >
           <Toolbar />
-          <div className="editor-palette" data-testid="palette">
-            <SymbolPalette presets={INSTRUMENT_PRESETS} categoryOrder={CATEGORY_ORDER} />
-          </div>
+          <LeftPanel />
           <SelectionInfo />
           <div className="editor-side">
             <Inspector />
             <RulesPanel rules={rules} onChange={changeRules} />
             <HostPalette />
           </div>
-          <JsonPanel />
+          <JsonPanel onLoad={() => setLoads((n) => n + 1)} />
           <ViewportControls lock />
           <RefusalToasts />
         </PipelineView>

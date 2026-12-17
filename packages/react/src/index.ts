@@ -18,4 +18,5 @@ export {
   type SymbolPreset,
 } from './SymbolPalette';
 export { ViewportControls, type ViewportControlsProps } from './ViewportControls';
+export { Minimap, type MinimapProps } from './Minimap';
 export { SymbolView, type SymbolViewProps } from './SymbolView';
